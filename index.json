@@ -71,7 +71,9 @@
       "variant": "apple-new",
       "builder": "create_top_songs_response",
       "handBuilt": [
-        "library"
+        "topSongs.entry[].song.id",
+        "topSongs.entry[].song.title",
+        "topSongs.entry[].song.artist"
       ]
     },
     {
@@ -80,7 +82,9 @@
       "variant": "standard-json",
       "builder": "create_standard_top_songs_response",
       "handBuilt": [
-        "library"
+        "topSongs.song[].id",
+        "topSongs.song[].title",
+        "topSongs.song[].artist"
       ]
     },
     {
@@ -208,7 +212,11 @@
       "variant": "octo-lists",
       "builder": "generated_playlist_fields + create_json_response",
       "handBuilt": [
-        "playlists"
+        "playlists",
+        "playlists.playlist[].songCount",
+        "playlists.playlist[].duration",
+        "playlists.playlist[].coverArt",
+        "playlists.playlist[].changed"
       ]
     }
   ],
