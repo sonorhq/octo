@@ -1,0 +1,141 @@
+{
+  "octo": "bcda7b3b0aa409027d21fb3e1a6fb4278eb6403c",
+  "samples": [
+    {
+      "file": "getAcquisitions--download-nulls.json",
+      "endpoint": "getAcquisitions",
+      "variant": "download-nulls",
+      "builder": "create_acquisitions_response"
+    },
+    {
+      "file": "getAcquisitions--album-held.json",
+      "endpoint": "getAcquisitions",
+      "variant": "album-held",
+      "builder": "create_acquisitions_response"
+    },
+    {
+      "file": "getAcquisitions--done-library-id.json",
+      "endpoint": "getAcquisitions",
+      "variant": "done-library-id",
+      "builder": "create_acquisitions_response"
+    },
+    {
+      "file": "getAcquisitions--empty.json",
+      "endpoint": "getAcquisitions",
+      "variant": "empty",
+      "builder": "create_acquisitions_response"
+    },
+    {
+      "file": "getAcquisition--with-log.json",
+      "endpoint": "getAcquisition",
+      "variant": "with-log",
+      "builder": "create_acquisition_response"
+    },
+    {
+      "file": "clearAcquisitions--cleared-3.json",
+      "endpoint": "clearAcquisitions",
+      "variant": "cleared-3",
+      "builder": "create_cleared_response"
+    },
+    {
+      "file": "getOpenSubsonicExtensions--octo-json.json",
+      "endpoint": "getOpenSubsonicExtensions",
+      "variant": "octo-json",
+      "builder": "merge_open_subsonic_extensions_with"
+    },
+    {
+      "file": "getOpenSubsonicExtensions--proxy-json.json",
+      "endpoint": "getOpenSubsonicExtensions",
+      "variant": "proxy-json",
+      "builder": "merge_open_subsonic_extensions_with"
+    },
+    {
+      "file": "getCharts--two-charts.json",
+      "endpoint": "getCharts",
+      "variant": "two-charts",
+      "builder": "create_charts_response"
+    },
+    {
+      "file": "getTopChart--apple-new.json",
+      "endpoint": "getTopChart",
+      "variant": "apple-new",
+      "builder": "create_top_songs_response"
+    },
+    {
+      "file": "getTopSongs--standard-json.json",
+      "endpoint": "getTopSongs",
+      "variant": "standard-json",
+      "builder": "create_standard_top_songs_response"
+    },
+    {
+      "file": "getPlaylist--chart.json",
+      "endpoint": "getPlaylist",
+      "variant": "chart",
+      "builder": "create_chart_playlist_response"
+    },
+    {
+      "file": "getStationSongs--json.json",
+      "endpoint": "getStationSongs",
+      "variant": "json",
+      "builder": "create_station_songs_response"
+    },
+    {
+      "file": "getLyricsBySongId--lrclib.json",
+      "endpoint": "getLyricsBySongId",
+      "variant": "lrclib",
+      "builder": "create_lyrics_list_response"
+    },
+    {
+      "file": "getLyricsBySongId--none.json",
+      "endpoint": "getLyricsBySongId",
+      "variant": "none",
+      "builder": "create_lyrics_list_response"
+    },
+    {
+      "file": "getLyrics--plain.json",
+      "endpoint": "getLyrics",
+      "variant": "plain",
+      "builder": "create_lyrics_response"
+    },
+    {
+      "file": "getLyricsCandidates--one.json",
+      "endpoint": "getLyricsCandidates",
+      "variant": "one",
+      "builder": "create_lyrics_candidates_response"
+    },
+    {
+      "file": "setLyricsChoice--unknown-song.json",
+      "endpoint": "setLyricsChoice",
+      "variant": "unknown-song",
+      "builder": "create_lyrics_choice_response"
+    },
+    {
+      "file": "getStreamVersions--picked.json",
+      "endpoint": "getStreamVersions",
+      "variant": "picked",
+      "builder": "create_stream_versions_response"
+    },
+    {
+      "file": "getUpgrades--empty.json",
+      "endpoint": "getUpgrades",
+      "variant": "empty",
+      "builder": "create_upgrades_response"
+    },
+    {
+      "file": "getLibraryTrash--empty.json",
+      "endpoint": "getLibraryTrash",
+      "variant": "empty",
+      "builder": "create_library_trash_response"
+    }
+  ],
+  "missing": [
+    "ping",
+    "getFamily",
+    "getFamilyLogin",
+    "findSongs",
+    "getFoundSongs",
+    "pickFoundSong",
+    "getAnimatedArt",
+    "getStreamVersionChanges"
+  ]
+}
