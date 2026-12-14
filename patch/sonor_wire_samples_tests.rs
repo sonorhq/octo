@@ -17,6 +17,8 @@ use octo_core::models::download::AcquisitionEvent;
 use octo_core::models::radio::{LastFmRadioStation, LastFmRadioTrack};
 use octo_core::settings::subsonic::OutsideMusic;
 use octo_core::settings::{GeneratedPlaylistSettings, SubsonicSettings};
+use octo_core::soulseek::ServeShape;
+use octo_subsonic::subsonic_response_builder::row_writer::{RowKind, json_row};
 use octo_subsonic::subsonic_response_builder::{
     ChartChoiceRow, ChartsHeader, RADIO_DISCOVERY_EXTENSION, RankedRow, SubsonicReply,
     SubsonicResponseBuilder, TopSongRow, TopSongsHeader, WANTED_EXTENSION, with_library_extensions,
@@ -84,7 +86,15 @@ const MISSING: &[(&str, &str)] = &[
 const LIBRARY_ROW: &[&str] = &["library"];
 
 /// The envelope of a getPlaylists answer, which this module writes around Octo's rows.
-const PLAYLISTS_ENVELOPE: &[&str] = &["playlists"];
+/// The row fields the getPlaylists controller overwrites after Octo's builder (mix_row), set here
+/// to made-up values.
+const PLAYLISTS_ENVELOPE: &[&str] = &[
+    "playlists",
+    "playlists.playlist[].songCount",
+    "playlists.playlist[].duration",
+    "playlists.playlist[].coverArt",
+    "playlists.playlist[].changed",
+];
 
 struct Sample {
     endpoint: &'static str,
@@ -653,7 +663,15 @@ fn samples() -> Vec<Sample> {
     };
     let rows: Vec<Value> = [&new_releases, &genre_mix]
         .into_iter()
-        .map(|list| Value::Object(b.generated_playlist_fields(list, &settings)))
+        .map(|list| {
+            // What mix_row adds, then the writer the controller runs every row through.
+            let mut fields = b.generated_playlist_fields(list, &settings);
+            fields.insert("songCount".into(), list.pool_size.into());
+            fields.insert("duration".into(), (list.pool_size * 215).into());
+            fields.insert("coverArt".into(), format!("{}_v1c{}", list.id, list.pool_size).into());
+            fields.insert("changed".into(), "2026-10-08T00:00:00.000Z".into());
+            Value::Object(json_row(RowKind::Playlist, &fields, ServeShape::Full))
+        })
         .collect();
     out.push(Sample {
         hand_built: PLAYLISTS_ENVELOPE,
