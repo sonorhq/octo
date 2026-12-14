@@ -82,8 +82,19 @@ const MISSING: &[(&str, &str)] = &[
     ),
 ];
 
-/// The fields a sample's test writes as JSON literals, not Octo's builder.
-const LIBRARY_ROW: &[&str] = &["library"];
+/// The song fields getTopChart's test writes as a JSON literal (the Navidrome row), not Octo's builder.
+const CHART_LIBRARY_ROW: &[&str] = &[
+    "topSongs.entry[].song.id",
+    "topSongs.entry[].song.title",
+    "topSongs.entry[].song.artist",
+];
+
+/// The song fields getTopSongs's test writes as a JSON literal (the Navidrome row).
+const TOP_SONGS_LIBRARY_ROW: &[&str] = &[
+    "topSongs.song[].id",
+    "topSongs.song[].title",
+    "topSongs.song[].artist",
+];
 
 /// The envelope of a getPlaylists answer, which this module writes around Octo's rows.
 /// The row fields the getPlaylists controller overwrites after Octo's builder (mix_row), set here
@@ -401,7 +412,7 @@ fn samples() -> Vec<Sample> {
         ..Default::default()
     };
     out.push(Sample {
-        hand_built: LIBRARY_ROW,
+        hand_built: CHART_LIBRARY_ROW,
         ..sample(
             "getTopChart",
             "apple-new",
@@ -415,7 +426,7 @@ fn samples() -> Vec<Sample> {
         TopSongRow::Outside(quebec.clone()),
     ];
     out.push(Sample {
-        hand_built: LIBRARY_ROW,
+        hand_built: TOP_SONGS_LIBRARY_ROW,
         ..sample(
             "getTopSongs",
             "standard-json",
