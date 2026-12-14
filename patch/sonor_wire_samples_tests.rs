@@ -97,13 +97,15 @@ const TOP_SONGS_LIBRARY_ROW: &[&str] = &[
 ];
 
 /// The envelope of a getPlaylists answer, which this module writes around Octo's rows.
-/// The row fields the getPlaylists controller overwrites after Octo's builder (mix_row), set here
-/// to made-up values.
+/// The envelope keys this module types by hand, and the row fields the controller overwrites after
+/// Octo's builder (mix_row), set here to made-up values. The builder's own coverArt is kept.
 const PLAYLISTS_ENVELOPE: &[&str] = &[
-    "playlists",
+    "status",
+    "version",
+    "type",
+    "openSubsonic",
     "playlists.playlist[].songCount",
     "playlists.playlist[].duration",
-    "playlists.playlist[].coverArt",
     "playlists.playlist[].changed",
 ];
 
@@ -679,7 +681,6 @@ fn samples() -> Vec<Sample> {
             let mut fields = b.generated_playlist_fields(list, &settings);
             fields.insert("songCount".into(), list.pool_size.into());
             fields.insert("duration".into(), (list.pool_size * 215).into());
-            fields.insert("coverArt".into(), format!("{}_v1c{}", list.id, list.pool_size).into());
             fields.insert("changed".into(), "2026-10-08T00:00:00.000Z".into());
             Value::Object(json_row(RowKind::Playlist, &fields, ServeShape::Full))
         })
@@ -740,7 +741,13 @@ fn sonor_wire_samples() {
         .collect();
     let sha = std::env::var("OCTO_SHA").unwrap_or_else(|_| "unknown".into());
     let git_ref = std::env::var("OCTO_REF").unwrap_or_else(|_| "unknown".into());
-    let index = json!({"octo": sha, "ref": git_ref, "samples": index, "missing": missing});
+    let index = json!({
+        "octo": sha,
+        "ref": git_ref,
+        "handBuiltNote": "paths are per key path, not per element: a mark covers every row at that path",
+        "samples": index,
+        "missing": missing,
+    });
     let text = serde_json::to_string_pretty(&index).expect("the index as JSON");
     std::fs::write(out.join("index.json"), text + "\n").expect("the index");
 }
