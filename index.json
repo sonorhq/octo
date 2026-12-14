@@ -1,6 +1,7 @@
 {
   "octo": "bcda7b3b0aa409027d21fb3e1a6fb4278eb6403c",
   "ref": "main",
+  "handBuiltNote": "paths are per key path, not per element: a mark covers every row at that path",
   "samples": [
     {
       "file": "getAcquisitions--download-nulls.json",
@@ -212,10 +213,12 @@
       "variant": "octo-lists",
       "builder": "generated_playlist_fields + create_json_response",
       "handBuilt": [
-        "playlists",
+        "status",
+        "version",
+        "type",
+        "openSubsonic",
         "playlists.playlist[].songCount",
         "playlists.playlist[].duration",
-        "playlists.playlist[].coverArt",
         "playlists.playlist[].changed"
       ]
     }
