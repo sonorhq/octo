@@ -1,141 +1,253 @@
 {
   "octo": "bcda7b3b0aa409027d21fb3e1a6fb4278eb6403c",
+  "ref": "main",
   "samples": [
     {
       "file": "getAcquisitions--download-nulls.json",
       "endpoint": "getAcquisitions",
       "variant": "download-nulls",
-      "builder": "create_acquisitions_response"
+      "builder": "create_acquisitions_response",
+      "handBuilt": []
     },
     {
       "file": "getAcquisitions--album-held.json",
       "endpoint": "getAcquisitions",
       "variant": "album-held",
-      "builder": "create_acquisitions_response"
+      "builder": "create_acquisitions_response",
+      "handBuilt": []
     },
     {
       "file": "getAcquisitions--done-library-id.json",
       "endpoint": "getAcquisitions",
       "variant": "done-library-id",
-      "builder": "create_acquisitions_response"
+      "builder": "create_acquisitions_response",
+      "handBuilt": []
     },
     {
       "file": "getAcquisitions--empty.json",
       "endpoint": "getAcquisitions",
       "variant": "empty",
-      "builder": "create_acquisitions_response"
+      "builder": "create_acquisitions_response",
+      "handBuilt": []
     },
     {
       "file": "getAcquisition--with-log.json",
       "endpoint": "getAcquisition",
       "variant": "with-log",
-      "builder": "create_acquisition_response"
+      "builder": "create_acquisition_response",
+      "handBuilt": []
     },
     {
       "file": "clearAcquisitions--cleared-3.json",
       "endpoint": "clearAcquisitions",
       "variant": "cleared-3",
-      "builder": "create_cleared_response"
+      "builder": "create_cleared_response",
+      "handBuilt": []
     },
     {
       "file": "getOpenSubsonicExtensions--octo-json.json",
       "endpoint": "getOpenSubsonicExtensions",
       "variant": "octo-json",
-      "builder": "merge_open_subsonic_extensions_with"
+      "builder": "merge_open_subsonic_extensions_with + the extensions.rs wrappers",
+      "handBuilt": []
     },
     {
       "file": "getOpenSubsonicExtensions--proxy-json.json",
       "endpoint": "getOpenSubsonicExtensions",
       "variant": "proxy-json",
-      "builder": "merge_open_subsonic_extensions_with"
+      "builder": "merge_open_subsonic_extensions_with + the extensions.rs wrappers",
+      "handBuilt": []
     },
     {
       "file": "getCharts--two-charts.json",
       "endpoint": "getCharts",
       "variant": "two-charts",
-      "builder": "create_charts_response"
+      "builder": "create_charts_response",
+      "handBuilt": []
     },
     {
       "file": "getTopChart--apple-new.json",
       "endpoint": "getTopChart",
       "variant": "apple-new",
-      "builder": "create_top_songs_response"
+      "builder": "create_top_songs_response",
+      "handBuilt": [
+        "library"
+      ]
     },
     {
       "file": "getTopSongs--standard-json.json",
       "endpoint": "getTopSongs",
       "variant": "standard-json",
-      "builder": "create_standard_top_songs_response"
-    },
-    {
-      "file": "getPlaylist--chart.json",
-      "endpoint": "getPlaylist",
-      "variant": "chart",
-      "builder": "create_chart_playlist_response"
+      "builder": "create_standard_top_songs_response",
+      "handBuilt": [
+        "library"
+      ]
     },
     {
       "file": "getStationSongs--json.json",
       "endpoint": "getStationSongs",
       "variant": "json",
-      "builder": "create_station_songs_response"
+      "builder": "create_station_songs_response",
+      "handBuilt": []
     },
     {
       "file": "getLyricsBySongId--lrclib.json",
       "endpoint": "getLyricsBySongId",
       "variant": "lrclib",
-      "builder": "create_lyrics_list_response"
+      "builder": "create_lyrics_list_response",
+      "handBuilt": []
     },
     {
       "file": "getLyricsBySongId--none.json",
       "endpoint": "getLyricsBySongId",
       "variant": "none",
-      "builder": "create_lyrics_list_response"
+      "builder": "create_lyrics_list_response",
+      "handBuilt": []
     },
     {
       "file": "getLyrics--plain.json",
       "endpoint": "getLyrics",
       "variant": "plain",
-      "builder": "create_lyrics_response"
+      "builder": "create_lyrics_response",
+      "handBuilt": []
     },
     {
       "file": "getLyricsCandidates--one.json",
       "endpoint": "getLyricsCandidates",
       "variant": "one",
-      "builder": "create_lyrics_candidates_response"
+      "builder": "create_lyrics_candidates_response",
+      "handBuilt": []
     },
     {
       "file": "setLyricsChoice--unknown-song.json",
       "endpoint": "setLyricsChoice",
       "variant": "unknown-song",
-      "builder": "create_lyrics_choice_response"
+      "builder": "create_lyrics_choice_response",
+      "handBuilt": []
     },
     {
       "file": "getStreamVersions--picked.json",
       "endpoint": "getStreamVersions",
       "variant": "picked",
-      "builder": "create_stream_versions_response"
+      "builder": "create_stream_versions_response",
+      "handBuilt": []
+    },
+    {
+      "file": "getStreamVersionChanges--complete.json",
+      "endpoint": "getStreamVersionChanges",
+      "variant": "complete",
+      "builder": "create_stream_version_changes_response",
+      "handBuilt": []
+    },
+    {
+      "file": "setChartCountry--us.json",
+      "endpoint": "setChartCountry",
+      "variant": "us",
+      "builder": "create_charts_response",
+      "handBuilt": []
+    },
+    {
+      "file": "pinChartCountry--jp-pinned.json",
+      "endpoint": "pinChartCountry",
+      "variant": "jp-pinned",
+      "builder": "create_charts_response",
+      "handBuilt": []
+    },
+    {
+      "file": "getArtistTopSongs--lastfm.json",
+      "endpoint": "getArtistTopSongs",
+      "variant": "lastfm",
+      "builder": "create_top_songs_response",
+      "handBuilt": []
+    },
+    {
+      "file": "getSimilarSongs2--empty-no-notice.json",
+      "endpoint": "getSimilarSongs2",
+      "variant": "empty-no-notice",
+      "builder": "create_empty_radio_response",
+      "handBuilt": []
+    },
+    {
+      "file": "findSongs--searching.json",
+      "endpoint": "findSongs",
+      "variant": "searching",
+      "builder": "create_find_songs_response",
+      "handBuilt": []
+    },
+    {
+      "file": "getFoundSongs--done-no-copies.json",
+      "endpoint": "getFoundSongs",
+      "variant": "done-no-copies",
+      "builder": "create_find_songs_response",
+      "handBuilt": []
+    },
+    {
+      "file": "pickFoundSong--queued.json",
+      "endpoint": "pickFoundSong",
+      "variant": "queued",
+      "builder": "create_pick_response",
+      "handBuilt": []
     },
     {
       "file": "getUpgrades--empty.json",
       "endpoint": "getUpgrades",
       "variant": "empty",
-      "builder": "create_upgrades_response"
+      "builder": "create_upgrades_response",
+      "handBuilt": []
     },
     {
       "file": "getLibraryTrash--empty.json",
       "endpoint": "getLibraryTrash",
       "variant": "empty",
-      "builder": "create_library_trash_response"
+      "builder": "create_library_trash_response",
+      "handBuilt": []
+    },
+    {
+      "file": "getPlaylists--octo-lists.json",
+      "endpoint": "getPlaylists",
+      "variant": "octo-lists",
+      "builder": "generated_playlist_fields + create_json_response",
+      "handBuilt": [
+        "playlists"
+      ]
     }
   ],
   "missing": [
-    "ping",
-    "getFamily",
-    "getFamilyLogin",
-    "findSongs",
-    "getFoundSongs",
-    "pickFoundSong",
-    "getAnimatedArt",
-    "getStreamVersionChanges"
+    {
+      "endpoint": "ping",
+      "reason": "the controller checks the sign-in, then answers with a private envelope in controllers/subsonic/accounts.rs"
+    },
+    {
+      "endpoint": "getFamily",
+      "reason": "the reply is built in controllers/subsonic/family.rs from the family store"
+    },
+    {
+      "endpoint": "getFamilyLogin",
+      "reason": "the reply is built by octo_reply in controllers/subsonic/family.rs from the family store"
+    },
+    {
+      "endpoint": "requestCopy",
+      "reason": "the reply is built by octo_reply in controllers/subsonic/family.rs after the request is made"
+    },
+    {
+      "endpoint": "getAnimatedArt",
+      "reason": "the reply is built in controllers/subsonic/animated_art.rs from the animated art service"
+    },
+    {
+      "endpoint": "getImports",
+      "reason": "the reply is built by octo_answer in controllers/subsonic/imports.rs from the import service"
+    },
+    {
+      "endpoint": "cancelFamilyRequest",
+      "reason": "the reply is built by octo_reply in controllers/subsonic/family.rs after the request is cancelled"
+    },
+    {
+      "endpoint": "getFamilyRequests",
+      "reason": "the reply is built by octo_reply in controllers/subsonic/family.rs from the family request store"
+    },
+    {
+      "endpoint": "getPlaylist",
+      "reason": "the only chart playlist reply is the family playlist, whose fields are private to controllers/subsonic/playlists.rs and read app state and Navidrome"
+    }
   ]
 }
