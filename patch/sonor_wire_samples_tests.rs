@@ -96,7 +96,6 @@ const TOP_SONGS_LIBRARY_ROW: &[&str] = &[
     "topSongs.song[].artist",
 ];
 
-/// The envelope of a getPlaylists answer, which this module writes around Octo's rows.
 /// The envelope keys this module types by hand, and the row fields the controller overwrites after
 /// Octo's builder (mix_row), set here to made-up values. The builder's own coverArt is kept.
 const PLAYLISTS_ENVELOPE: &[&str] = &[
