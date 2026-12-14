@@ -9,20 +9,21 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeZone, Utc};
 use octo_core::common::Clock;
+use octo_core::library::for_you_lists::NEW_RELEASES_KIND;
 use octo_core::lyrics::lyrics_choices::LyricsChoiceCandidate;
 use octo_core::lyrics::lyrics_models::LyricsResult;
 use octo_core::models::domain::Song;
 use octo_core::models::download::AcquisitionEvent;
 use octo_core::models::radio::{LastFmRadioStation, LastFmRadioTrack};
-use octo_core::settings::SubsonicSettings;
 use octo_core::settings::subsonic::OutsideMusic;
+use octo_core::settings::{GeneratedPlaylistSettings, SubsonicSettings};
 use octo_subsonic::subsonic_response_builder::{
     ChartChoiceRow, ChartsHeader, RADIO_DISCOVERY_EXTENSION, RankedRow, SubsonicReply,
     SubsonicResponseBuilder, TopSongRow, TopSongsHeader, WANTED_EXTENSION, with_library_extensions,
     with_outside_music_extension, with_playback_report_extension, with_playlist_extensions,
     with_stream_versions_extensions,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::subsonic_response_builder::{SubsonicResponseBuilderExt, new_subsonic_response_builder};
 use crate::controllers::subsonic::accounts::octo_base_extensions_reply;
@@ -32,6 +33,7 @@ use crate::services::common::acquisition_tracker::{
 };
 use crate::services::common::song_finder::{FindSnapshot, FindSource, FindTarget, PickOutcome};
 use crate::services::family::audio_gate::without_extension;
+use crate::services::library::GeneratedPlaylist;
 use crate::services::soulseek::ExternalIdRegistry;
 use crate::services::soulseek::stream_choices::StreamVersionKind;
 use crate::services::you_tube::stream_versions::{
@@ -80,6 +82,9 @@ const MISSING: &[(&str, &str)] = &[
 
 /// The fields a sample's test writes as JSON literals, not Octo's builder.
 const LIBRARY_ROW: &[&str] = &["library"];
+
+/// The envelope of a getPlaylists answer, which this module writes around Octo's rows.
+const PLAYLISTS_ENVELOPE: &[&str] = &["playlists"];
 
 struct Sample {
     endpoint: &'static str,
@@ -619,6 +624,52 @@ fn samples() -> Vec<Sample> {
         "create_library_trash_response",
         b.create_library_trash_response(&[], 30),
     ));
+
+    // getPlaylists: Octo's own list rows, a Made for you list with octoList and a genre mix with
+    // octoGroup. Only the rows are Octo's; the envelope is written here.
+    let settings = GeneratedPlaylistSettings::default();
+    let period = |day: u32| Utc.with_ymd_and_hms(2026, 10, day, 0, 0, 0).unwrap();
+    let new_releases = GeneratedPlaylist {
+        id: "fy-new-releases".into(),
+        key: "fy-new-releases".into(),
+        kind: NEW_RELEASES_KIND.into(),
+        label: "New releases".into(),
+        name: "New releases for you".into(),
+        owner: "ede".into(),
+        pool_size: 12,
+        period_start_utc: period(1),
+        period_end_utc: period(8),
+    };
+    let genre_mix = GeneratedPlaylist {
+        id: "og-rock".into(),
+        key: "og-rock".into(),
+        kind: "genre".into(),
+        label: "Rock".into(),
+        name: "Rock mix".into(),
+        owner: "ede".into(),
+        pool_size: 10,
+        period_start_utc: period(1),
+        period_end_utc: period(8),
+    };
+    let rows: Vec<Value> = [&new_releases, &genre_mix]
+        .into_iter()
+        .map(|list| Value::Object(b.generated_playlist_fields(list, &settings)))
+        .collect();
+    out.push(Sample {
+        hand_built: PLAYLISTS_ENVELOPE,
+        ..sample(
+            "getPlaylists",
+            "octo-lists",
+            "generated_playlist_fields + create_json_response",
+            b.create_json_response(json!({
+                "status": "ok",
+                "version": "1.16.1",
+                "type": "octo",
+                "openSubsonic": true,
+                "playlists": {"playlist": rows},
+            })),
+        )
+    });
 
     out
 }
