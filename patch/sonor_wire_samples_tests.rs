@@ -65,6 +65,14 @@ const MISSING: &[(&str, &str)] = &[
         "the reply is built by octo_answer in controllers/subsonic/imports.rs from the import service",
     ),
     (
+        "cancelFamilyRequest",
+        "the reply is built by octo_reply in controllers/subsonic/family.rs after the request is cancelled",
+    ),
+    (
+        "getFamilyRequests",
+        "the reply is built by octo_reply in controllers/subsonic/family.rs from the family request store",
+    ),
+    (
         "getPlaylist",
         "the only chart playlist reply is the family playlist, whose fields are private to controllers/subsonic/playlists.rs and read app state and Navidrome",
     ),
@@ -512,6 +520,64 @@ fn samples() -> Vec<Sample> {
         "complete",
         "create_stream_version_changes_response",
         b.create_stream_version_changes_response("e1", 3, true, &[(3, vec!["X".into()])]),
+    ));
+
+    // setChartCountry and pinChartCountry answer with the charts; the header is what charts_answer builds.
+    let set_country = ChartsHeader {
+        country: Some("us"),
+        setting: "us",
+        pinned: &pinned,
+        server: Some("us"),
+        countries: &countries,
+        max_pinned: 3,
+    };
+    out.push(sample(
+        "setChartCountry",
+        "us",
+        "create_charts_response",
+        b.create_charts_response(&set_country, &chart_rows),
+    ));
+    let pin = ChartsHeader {
+        country: Some("jp"),
+        setting: "auto",
+        pinned: &pinned,
+        server: Some("us"),
+        countries: &countries,
+        max_pinned: 3,
+    };
+    out.push(sample(
+        "pinChartCountry",
+        "jp-pinned",
+        "create_charts_response",
+        b.create_charts_response(&pin, &chart_rows),
+    ));
+
+    // getArtistTopSongs shares getTopChart's builder, with the artist in the header.
+    let artist_header = TopSongsHeader {
+        artist: Some("Aurora Vale"),
+        source: "lastfm",
+        ..Default::default()
+    };
+    let artist_rows = [RankedRow {
+        rank: 1,
+        song: &solar,
+        plays: Some(10),
+        listeners: Some(2),
+        library: None,
+    }];
+    out.push(sample(
+        "getArtistTopSongs",
+        "lastfm",
+        "create_top_songs_response",
+        b.create_top_songs_response(&artist_header, &artist_rows),
+    ));
+
+    // getSimilarSongs2 answers an empty radio without a notice when there is nothing to play.
+    out.push(sample(
+        "getSimilarSongs2",
+        "empty-no-notice",
+        "create_empty_radio_response",
+        b.create_empty_radio_response("json", "similarSongs2", None),
     ));
 
     // Find songs: a look still searching, and a finished one with no copy found.
