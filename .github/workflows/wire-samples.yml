@@ -1,0 +1,114 @@
+name: Wire samples
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      octo_ref:
+        description: "winters27/octo ref to build the samples from"
+        required: false
+        default: main
+
+concurrency:
+  group: wire-samples
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      OCTO_REF: ${{ inputs.octo_ref || 'main' }}
+
+    steps:
+      - name: Checkout sonor
+        uses: actions/checkout@v7
+        with:
+          ref: sonor
+          path: sonor
+
+      - name: Checkout winters27/octo
+        uses: actions/checkout@v7
+        with:
+          repository: winters27/octo
+          ref: ${{ env.OCTO_REF }}
+          path: octo
+          fetch-depth: 1
+
+      - name: Resolve the upstream commit
+        id: upstream
+        run: echo "sha=$(git -C octo rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Rust toolchain
+        working-directory: octo
+        run: rustup toolchain install
+
+      - name: Cache cargo and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: octo
+
+      - name: More swap
+        working-directory: octo
+        run: bash .github/scripts/more_swap.sh
+
+      - name: Apply the sample module
+        run: bash sonor/patch/apply.sh octo
+
+      - name: Write the samples
+        id: samples
+        working-directory: octo
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          OCTO_SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          OCTO_WIRE_OUT="$GITHUB_WORKSPACE/out" cargo test -p octo --lib sonor_wire_samples -j 2
+          echo "count=$(jq '.samples | length' "$GITHUB_WORKSPACE/out/index.json")" >> "$GITHUB_OUTPUT"
+          echo "missing=$(jq -c '.missing' "$GITHUB_WORKSPACE/out/index.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Wire samples"
+            echo "- upstream: \`${{ steps.upstream.outputs.sha }}\` (ref \`${{ env.OCTO_REF }}\`)"
+            echo "- samples: ${{ steps.samples.outputs.count }}"
+            echo "- missing: \`${{ steps.samples.outputs.missing }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the samples from other refs
+        if: github.ref_name != github.event.repository.default_branch
+        uses: actions/upload-artifact@v7
+        with:
+          name: wire-samples-${{ steps.upstream.outputs.sha }}
+          path: out
+
+      - name: Publish to wire-samples
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          UPSTREAM_SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          set -euo pipefail
+          short="${UPSTREAM_SHA:0:7}"
+          wire="$RUNNER_TEMP/wire"
+          if git -C sonor ls-remote --exit-code --heads origin wire-samples >/dev/null 2>&1; then
+            git -C sonor fetch origin wire-samples
+            git -C sonor worktree add --detach "$wire" FETCH_HEAD
+          else
+            git -C sonor worktree add --detach "$wire"
+            git -C "$wire" checkout --orphan wire-samples
+          fi
+          cd "$wire"
+          git rm -rf --quiet --ignore-unmatch . || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R "$GITHUB_WORKSPACE/out/." .
+          echo "$UPSTREAM_SHA" > OCTO_SHA
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No change since the last sample."
+          else
+            git commit -m "samples: octo $short"
+            git push origin HEAD:refs/heads/wire-samples
+          fi
