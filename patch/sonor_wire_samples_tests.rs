@@ -1,6 +1,8 @@
 //! Octo's wire samples for Sonor's client tests. Not a test of Octo: when `OCTO_WIRE_OUT` names
 //! a directory, it writes what the builders answer for fixed, made-up inputs, one file per sample,
 //! plus an index. Without it the test returns at once.
+//!
+//! A sample whose JSON this module writes by hand lists the fields in the index's `handBuilt`.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -13,40 +15,69 @@ use octo_core::models::domain::Song;
 use octo_core::models::download::AcquisitionEvent;
 use octo_core::models::radio::{LastFmRadioStation, LastFmRadioTrack};
 use octo_core::settings::SubsonicSettings;
+use octo_core::settings::subsonic::OutsideMusic;
 use octo_subsonic::subsonic_response_builder::{
-    ChartChoiceRow, ChartsHeader, Fields, RankedRow, SubsonicReply, SubsonicResponseBuilder, TopSongRow,
-    TopSongsHeader,
+    ChartChoiceRow, ChartsHeader, RADIO_DISCOVERY_EXTENSION, RankedRow, SubsonicReply,
+    SubsonicResponseBuilder, TopSongRow, TopSongsHeader, WANTED_EXTENSION, with_library_extensions,
+    with_outside_music_extension, with_playback_report_extension, with_playlist_extensions,
+    with_stream_versions_extensions,
 };
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::subsonic_response_builder::{SubsonicResponseBuilderExt, new_subsonic_response_builder};
 use crate::controllers::subsonic::accounts::octo_base_extensions_reply;
+use crate::controllers::subsonic::extensions::with_song_fix_extension;
 use crate::services::common::acquisition_tracker::{
     AcquisitionSnapshot, AcquisitionState, acquisition_kinds,
 };
+use crate::services::common::song_finder::{FindSnapshot, FindSource, FindTarget, PickOutcome};
+use crate::services::family::audio_gate::without_extension;
 use crate::services::soulseek::ExternalIdRegistry;
 use crate::services::soulseek::stream_choices::StreamVersionKind;
 use crate::services::you_tube::stream_versions::{
     Picked, PlayingVersion, PlaysFrom, VersionRow, VersionSource, VersionsAnswer,
 };
 
-/// Endpoints this module cannot answer: their replies come from controllers that need a signed-in
-/// request or live services.
-const MISSING: &[&str] = &[
-    "ping",
-    "getFamily",
-    "getFamilyLogin",
-    "findSongs",
-    "getFoundSongs",
-    "pickFoundSong",
-    "getAnimatedArt",
-    "getStreamVersionChanges",
+/// The endpoints with no builder of their own, and where their replies are built instead.
+const MISSING: &[(&str, &str)] = &[
+    (
+        "ping",
+        "the controller checks the sign-in, then answers with a private envelope in controllers/subsonic/accounts.rs",
+    ),
+    (
+        "getFamily",
+        "the reply is built in controllers/subsonic/family.rs from the family store",
+    ),
+    (
+        "getFamilyLogin",
+        "the reply is built by octo_reply in controllers/subsonic/family.rs from the family store",
+    ),
+    (
+        "requestCopy",
+        "the reply is built by octo_reply in controllers/subsonic/family.rs after the request is made",
+    ),
+    (
+        "getAnimatedArt",
+        "the reply is built in controllers/subsonic/animated_art.rs from the animated art service",
+    ),
+    (
+        "getImports",
+        "the reply is built by octo_answer in controllers/subsonic/imports.rs from the import service",
+    ),
+    (
+        "getPlaylist",
+        "the only chart playlist reply is the family playlist, whose fields are private to controllers/subsonic/playlists.rs and read app state and Navidrome",
+    ),
 ];
+
+/// The fields a sample's test writes as JSON literals, not Octo's builder.
+const LIBRARY_ROW: &[&str] = &["library"];
 
 struct Sample {
     endpoint: &'static str,
     variant: &'static str,
     builder: &'static str,
+    hand_built: &'static [&'static str],
     reply: SubsonicReply,
 }
 
@@ -60,6 +91,7 @@ fn sample(
         endpoint,
         variant,
         builder,
+        hand_built: &[],
         reply,
     }
 }
@@ -101,6 +133,66 @@ fn song(id: &str, title: &str) -> Song {
     }
 }
 
+/// getOpenSubsonicExtensions as the controller answers it: the merge, then the same wrappers in
+/// the same order. The flags are fixed to the default outside-music mode, a caller who may pick,
+/// no transcoding cap, no family and no library manager.
+fn open_extensions(upstream: &SubsonicReply, octo: bool) -> SubsonicReply {
+    let format = "json";
+    let mode = OutsideMusic::StreamAndSave;
+    let mut reply = fixed().merge_open_subsonic_extensions_with(
+        format,
+        Some(upstream.body.as_slice()),
+        Some(upstream.content_type.as_str()),
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+    );
+    if !mode.shows_outside()
+        && let Some(body) = without_extension(&reply.body, true, RADIO_DISCOVERY_EXTENSION)
+    {
+        reply.body = body;
+    }
+    reply = with_playlist_extensions(reply, format);
+    if mode.shows_outside() {
+        reply = with_stream_versions_extensions(reply, format, true);
+    }
+    reply = with_song_fix_extension(reply, format);
+    reply = with_library_extensions(reply, format, octo, false);
+    if !mode.saves_outside()
+        && let Some(body) = without_extension(&reply.body, true, WANTED_EXTENSION)
+    {
+        reply.body = body;
+    }
+    reply = with_playback_report_extension(reply, format);
+    with_outside_music_extension(reply, format, mode.extension_version())
+}
+
+/// A find look with no copies yet, as findSongs and getFoundSongs answer it.
+fn look(state: &str, sources: Vec<FindSource>) -> FindSnapshot {
+    FindSnapshot {
+        id: "look-1".into(),
+        state: state.into(),
+        target: FindTarget::new(
+            "Aurora Vale",
+            "Polar Night",
+            Some("Northern Lights"),
+            Some(215),
+            "ext-polar",
+        ),
+        sources,
+        copies: Vec::new(),
+        started_at: at(),
+        updated_at: at(),
+        error: None,
+        take: None,
+    }
+}
+
 fn samples() -> Vec<Sample> {
     let b = fixed();
     let mut out = Vec::new();
@@ -118,7 +210,7 @@ fn samples() -> Vec<Sample> {
         "getAcquisitions",
         "download-nulls",
         "create_acquisitions_response",
-        b.create_acquisitions_response(&[download]),
+        b.create_acquisitions_response(std::slice::from_ref(&download)),
     ));
     let album = AcquisitionSnapshot {
         kind: acquisition_kinds::ALBUM.into(),
@@ -193,56 +285,34 @@ fn samples() -> Vec<Sample> {
     ));
 
     // getOpenSubsonicExtensions: Octo's own list, and a Navidrome list merged with Octo's.
-    let base_json = octo_base_extensions_reply("json");
+    let octo_base = octo_base_extensions_reply("json");
     out.push(sample(
         "getOpenSubsonicExtensions",
         "octo-json",
-        "merge_open_subsonic_extensions_with",
-        b.merge_open_subsonic_extensions_with(
-            "json",
-            Some(base_json.body.as_slice()),
-            Some(base_json.content_type.as_str()),
-            true,
-            true,
-            true,
-            true,
-            true,
-            true,
-            false,
-            true,
-        ),
+        "merge_open_subsonic_extensions_with + the extensions.rs wrappers",
+        open_extensions(&octo_base, true),
     ));
-    let navidrome = json!({
-        "subsonic-response": {
-            "status": "ok",
-            "version": "1.16.1",
-            "type": "navidrome",
-            "serverVersion": "0.53.3",
-            "openSubsonic": true,
-            "openSubsonicExtensions": [
-                { "name": "transcodeOffset", "versions": [1] },
-                { "name": "formPost", "versions": [1] }
-            ]
-        }
-    })
-    .to_string();
+    let navidrome = SubsonicReply::json_text(
+        json!({
+            "subsonic-response": {
+                "status": "ok",
+                "version": "1.16.1",
+                "type": "navidrome",
+                "serverVersion": "0.53.3",
+                "openSubsonic": true,
+                "openSubsonicExtensions": [
+                    { "name": "transcodeOffset", "versions": [1] },
+                    { "name": "formPost", "versions": [1] }
+                ]
+            }
+        })
+        .to_string(),
+    );
     out.push(sample(
         "getOpenSubsonicExtensions",
         "proxy-json",
-        "merge_open_subsonic_extensions_with",
-        b.merge_open_subsonic_extensions_with(
-            "json",
-            Some(navidrome.as_bytes()),
-            Some("application/json; charset=utf-8"),
-            true,
-            true,
-            true,
-            true,
-            true,
-            true,
-            false,
-            true,
-        ),
+        "merge_open_subsonic_extensions_with + the extensions.rs wrappers",
+        open_extensions(&navidrome, false),
     ));
 
     // Charts and top songs.
@@ -307,36 +377,31 @@ fn samples() -> Vec<Sample> {
         country: Some("us"),
         ..Default::default()
     };
-    out.push(sample(
-        "getTopChart",
-        "apple-new",
-        "create_top_songs_response",
-        b.create_top_songs_response(&chart_header, &ranked),
-    ));
+    out.push(Sample {
+        hand_built: LIBRARY_ROW,
+        ..sample(
+            "getTopChart",
+            "apple-new",
+            "create_top_songs_response",
+            b.create_top_songs_response(&chart_header, &ranked),
+        )
+    });
 
     let top_rows = [
         TopSongRow::Library(json!({"id": "nd-1", "title": "Quebec", "artist": "Aurora Vale"})),
         TopSongRow::Outside(quebec.clone()),
     ];
-    out.push(sample(
-        "getTopSongs",
-        "standard-json",
-        "create_standard_top_songs_response",
-        b.create_standard_top_songs_response("json", &top_rows),
-    ));
+    out.push(Sample {
+        hand_built: LIBRARY_ROW,
+        ..sample(
+            "getTopSongs",
+            "standard-json",
+            "create_standard_top_songs_response",
+            b.create_standard_top_songs_response("json", &top_rows),
+        )
+    });
 
-    // A chart playlist and a station, as their entries are written.
-    let mut fields = Fields::new();
-    fields.insert("id".into(), "og123".into());
-    fields.insert("name".into(), "Popular right now".into());
-    let chart_entries: Vec<Value> = vec![Value::Object(b.convert_song_to_json(&solar))];
-    out.push(sample(
-        "getPlaylist",
-        "chart",
-        "create_chart_playlist_response",
-        b.create_chart_playlist_response("json", fields, &chart_entries),
-    ));
-
+    // A station, as its songs are written.
     let station = LastFmRadioStation {
         id: "or12345678901234567890".into(),
         name: "Your Radio".into(),
@@ -442,8 +507,40 @@ fn samples() -> Vec<Sample> {
         "create_stream_versions_response",
         b.create_stream_versions_response(&picked),
     ));
+    out.push(sample(
+        "getStreamVersionChanges",
+        "complete",
+        "create_stream_version_changes_response",
+        b.create_stream_version_changes_response("e1", 3, true, &[(3, vec!["X".into()])]),
+    ));
 
-    // Empty lists of the upgrade and trash answers.
+    // Find songs: a look still searching, and a finished one with no copy found.
+    let deezer = |state: &str, text: Option<&str>| FindSource {
+        name: "Deezer".into(),
+        state: state.into(),
+        text: text.map(str::to_string),
+        queries: vec!["Aurora Vale Polar Night".into()],
+    };
+    out.push(sample(
+        "findSongs",
+        "searching",
+        "create_find_songs_response",
+        b.create_find_songs_response(&look("searching", vec![deezer("searching", None)])),
+    ));
+    out.push(sample(
+        "getFoundSongs",
+        "done-no-copies",
+        "create_find_songs_response",
+        b.create_find_songs_response(&look("done", vec![deezer("done", Some("No copy found"))])),
+    ));
+    out.push(sample(
+        "pickFoundSong",
+        "queued",
+        "create_pick_response",
+        b.create_pick_response(&PickOutcome::new("queued", "Queued the copy from Deezer")),
+    ));
+
+    // The upgrade and trash answers, empty.
     out.push(sample(
         "getUpgrades",
         "empty",
@@ -477,6 +574,7 @@ fn sonor_wire_samples() {
             "endpoint": sample.endpoint,
             "variant": sample.variant,
             "builder": sample.builder,
+            "handBuilt": sample.hand_built,
         }));
     }
 
@@ -490,8 +588,13 @@ fn sonor_wire_samples() {
         }
     }
 
+    let missing: Vec<_> = MISSING
+        .iter()
+        .map(|(endpoint, reason)| json!({"endpoint": endpoint, "reason": reason}))
+        .collect();
     let sha = std::env::var("OCTO_SHA").unwrap_or_else(|_| "unknown".into());
-    let index = json!({"octo": sha, "samples": index, "missing": MISSING});
+    let git_ref = std::env::var("OCTO_REF").unwrap_or_else(|_| "unknown".into());
+    let index = json!({"octo": sha, "ref": git_ref, "samples": index, "missing": missing});
     let text = serde_json::to_string_pretty(&index).expect("the index as JSON");
     std::fs::write(out.join("index.json"), text + "\n").expect("the index");
 }
